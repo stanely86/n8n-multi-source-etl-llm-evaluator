@@ -2,7 +2,7 @@
 
 An automated end-to-end data ingestion, schema normalization, and LLM-assisted evaluation pipeline built in **n8n**. It aggregates unstructured listings from multiple external sources via **Apify**, normalizes disparate payloads into a unified 4-field schema, evaluates alignment against a structured rubric using **Google Gemini (JSON output mode)**, and generates formatted **Google Docs** briefs alongside a **Google Sheets** audit log for human-in-the-loop review.
 
-![Workflow Architecture](./architecture.png)
+![Workflow Architecture](./architecture.png.png)
 
 ---
 
