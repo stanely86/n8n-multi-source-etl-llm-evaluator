@@ -1,0 +1,887 @@
+{
+  "name": "Multi-Source ETL & LLM Evaluator (Portfolio)",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "e3d95f24-2eca-4b27-ae98-f655e65d09b9",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "batchSize": 5,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1616,
+        0
+      ],
+      "id": "1e621375-7d1f-4cb2-8f9e-5574c9a29331",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "documentURL": "https://docs.google.com/document/d/YOUR_GOOGLE_DOC_TEMPLATE_ID/edit"
+      },
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        1856,
+        16
+      ],
+      "id": "8a45ebfd-25a8-4e4b-9777-12e2e6253ddd",
+      "name": "Get a document",
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "x5XbakQw4TK2VJBe",
+          "name": "Google Docs account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "folderId": "YOUR_GOOGLE_DRIVE_FOLDER_ID",
+        "title": "=Resume - {{ $('Loop Over Items').item.json.jobUrl }}"
+      },
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        3120,
+        0
+      ],
+      "id": "b519dc36-a3a8-4ce3-9f97-93de1c376c21",
+      "name": "Create a document",
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "x5XbakQw4TK2VJBe",
+          "name": "Google Docs account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://www.googleapis.com/upload/drive/v3/files/{{ $json.id }}?uploadType=media",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDocsOAuth2Api",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "text/html"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "text/html",
+        "body": "={{ $('Generate Alignment Brief').item.json.candidates[0].content.parts[0].text }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        3344,
+        0
+      ],
+      "id": "5f753057-be6b-4996-9a14-acefe7649eab",
+      "name": "HTTP Request",
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "x5XbakQw4TK2VJBe",
+          "name": "Google Docs account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return [\n  { json: { searchName: \"Search 1 (Original)\", url: \"[https://example.com/search](https://example.com/search)\" } },\n  { json: { searchName: \"SG Risk & Integrity\", url: \"[https://example.com/search](https://example.com/search)\" } },\n  { json: { searchName: \"MY Risk & Integrity\", url: \"[https://example.com/search](https://example.com/search)\" } },\n  { json: { searchName: \"SG Trust & Safety\", url: \"[https://example.com/search](https://example.com/search)\" } }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        352,
+        160
+      ],
+      "id": "3dc79fcb-a467-444c-a107-da6fe5d94586",
+      "name": "4 Job Search URLs"
+    },
+    {
+      "parameters": {
+        "compare": "selectedFields",
+        "fieldsToCompare": "jobUrl",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        1312,
+        0
+      ],
+      "id": "cf3f9fde-1878-40cc-9a16-101ef0e8cd08",
+      "name": "Remove Duplicates"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "b6a78261-5106-4ae0-a6e7-607bd587cb38",
+              "leftValue": "={{ JSON.parse($('Gemini Rubric Scorer').item.json.candidates[0].content.parts[0].text).match_score }}",
+              "rightValue": 60,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2448,
+        16
+      ],
+      "id": "85742db1-ed05-4232-b3c2-0c72caceda84",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "numberInputs": 3
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.3,
+      "position": [
+        976,
+        -16
+      ],
+      "id": "c9b2b87a-3477-4c80-ace1-4bd843cddcda",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "c9572ba3-6962-49d5-a48b-7ac122a628cd",
+              "leftValue": "={{ $json.jobUrl }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "9cc6bc01-a567-4e57-b4de-65b652b2c6e9",
+              "leftValue": "={{ $json.jobDescription }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": "={{ false }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.4,
+      "position": [
+        1136,
+        0
+      ],
+      "id": "b0a4ec60-0886-49e7-97b3-5f71b0ddb070",
+      "name": "Filter"
+    },
+    {
+      "parameters": {
+        "operation": "Run actor and get dataset",
+        "actorId": {
+          "__rl": true,
+          "value": "ucbA5d3Zcgjr1Srvz",
+          "mode": "list",
+          "cachedResultName": "Cake.me Jobs Scraper (Taiwan & Asia tech jobs) (stone_jadex/cake-me-jobs-scraper)",
+          "cachedResultUrl": "https://console.apify.com/actors/ucbA5d3Zcgjr1Srvz/input"
+        },
+        "customBody": "={\n  \"keyword\": \"Data\",\n  \"maxItems\": 25,\n  \"includeDetails\": true\n}",
+        "timeout": {},
+        "maxTotalChargeUsd": {}
+      },
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 2,
+      "position": [
+        352,
+        -144
+      ],
+      "id": "b5684dbf-3e8d-43c4-9cc4-079c586b82cd",
+      "name": "Source A Scraper",
+      "credentials": {
+        "apifyApi": {
+          "id": "Ep3oeb7n1xd3LSpi",
+          "name": "Apify account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "Run actor and get dataset",
+        "actorSource": "store",
+        "actorId": {
+          "__rl": true,
+          "value": "5WRl0I83j3aXn1AmG",
+          "mode": "list",
+          "cachedResultName": "104 Taiwan Jobs Scraper — Tech, Semiconductor & Salary Data (stone_jadex/job104-taiwan-jobs)",
+          "cachedResultUrl": "https://console.apify.com/actors/5WRl0I83j3aXn1AmG/input"
+        },
+        "customBody": "={\n  \"keywords\": [\"Trust Safety\", \"Risk\", \"風險\", \"資安\", \"數據分析\"],\n  \"maxItems\": 50,\n  \"fetchDetails\": true,\n  \"includeContact\": false,\n  \"useProxy\": \"none\"\n}",
+        "timeout": {},
+        "maxTotalChargeUsd": {}
+      },
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 2,
+      "position": [
+        352,
+        0
+      ],
+      "id": "ac250345-0d63-40ed-ac6b-810723f4caa1",
+      "name": "Source B Scraper",
+      "credentials": {
+        "apifyApi": {
+          "id": "Ep3oeb7n1xd3LSpi",
+          "name": "Apify account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "35775308-998a-4841-9b28-8fdffa52257f",
+              "name": "=jobUrl",
+              "value": "={{ $json.url ?? \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "e5e9f605-16fb-41bd-aa16-1307a9b5fb41",
+              "name": "jobDescription",
+              "value": "={{ ($json.title ?? \"\") + \" - \" + ($json.companyName ?? \"\") + \"\\n\" + ($json.description ?? \"\") }}",
+              "type": "string"
+            },
+            {
+              "id": "18b34257-905a-40f8-a7eb-319d85b95b19",
+              "name": "sector",
+              "value": "={{ $json.category ?? $json.industry ?? \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "a808fc90-7bb7-4739-88ab-f6d70652ec53",
+              "name": "=experienceLevel",
+              "value": "={{ $json.seniorityLevel ?? $json.minWorkExpYear ?? \"\" }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        592,
+        -144
+      ],
+      "id": "213a7c98-a34f-4a2c-80dd-4871de4b7d2b",
+      "name": "Normalize Schema A"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "bf5ebb38-d9b9-4fda-b59a-07778ea610c2",
+              "name": "=jobUrl",
+              "value": "={{ $json.url ?? \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "0d444c7e-fdd6-41e4-97be-0bbd1a9a6763",
+              "name": "=jobDescription",
+              "value": "={{ $json.jobName ?? \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "e60bf625-9b8a-4615-b6f5-5bdbcce841e4",
+              "name": "sector",
+              "value": "={{ $json.coIndustryDesc ?? \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "0b077ddd-d012-46e4-a07c-521f888f591f",
+              "name": "=experienceLevel",
+              "value": "={{ $json.condition?.workExp ?? \"\" }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        592,
+        0
+      ],
+      "id": "3c6ab9dd-d885-4e1a-8100-3cd91cf324cd",
+      "name": "Normalize Schema B"
+    },
+    {
+      "parameters": {
+        "operation": "Run actor and get dataset",
+        "actorId": {
+          "__rl": true,
+          "value": "2rJKkhh7vjpX7pvjg",
+          "mode": "list",
+          "cachedResultName": "LinkedIn Jobs Scraper | Remove Duplicate Jobs | Pay Per Result (cheap_scraper/linkedin-job-scraper)",
+          "cachedResultUrl": "https://console.apify.com/actors/2rJKkhh7vjpX7pvjg/input"
+        },
+        "customBody": "={\n    \"aiQuestions\": [\n        {\n            \"choices\": [\n                \"remote | Work fully from home\",\n                \"hybrid | Mix of office and home\",\n                \"on-site | Work fully at the employer's location\",\n                \"unknown | The description does not say\"\n            ],\n            \"expected\": [\n                \"remote\",\n                \"hybrid\"\n            ],\n            \"id\": \"workModel\",\n            \"question\": \"Is this job remote, hybrid or on site?\"\n        },\n        {\n            \"choices\": [\n                \"yes | The description says visa sponsorship or work permit support is offered\",\n                \"no | The description says sponsorship is not offered or work authorization is required\",\n                \"unknown | The description does not mention it\"\n            ],\n            \"expected\": [\n                \"yes\"\n            ],\n            \"id\": \"visaSponsorship\",\n            \"question\": \"Does the employer offer visa sponsorship?\"\n        },\n        {\n            \"choices\": [\n                \"english only\",\n                \"french only\",\n                \"english and french | Fluency in both languages is required\",\n                \"other | Any other language requirement\",\n                \"unknown | The description does not say\"\n            ],\n            \"id\": \"language\",\n            \"question\": \"Which languages must the candidate speak?\"\n        }\n    ],\n    \"enrichCompanyData\": false,\n    \"excludeRecruitingAgencies\": false,\n    \"filterEasyApply\": false,\n    \"filterUnder10Applicants\": false,\n    \"maxItems\": 100,\n    \"publishedAt\": \"r2592000\",\n    \"requireRecruiterProfile\": false,\n    \"requireSalaryInfo\": false,\n    \"saveOnlyMatchingJobs\": false,\n    \"saveOnlyUniqueItems\": false,\n    \"startUrls\": [\n        {\n            \"url\": \"{{ $json.url }}\"\n        }\n    ],\n    \"useAiJobDescriptionParsing\": false\n}",
+        "timeout": {},
+        "maxTotalChargeUsd": {}
+      },
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 2,
+      "position": [
+        592,
+        160
+      ],
+      "id": "24dd001b-cfa0-49e1-a2af-03110fd1a252",
+      "name": "Source C Scraper",
+      "credentials": {
+        "apifyApi": {
+          "id": "Ep3oeb7n1xd3LSpi",
+          "name": "Apify account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-3.5-flash-lite",
+          "mode": "list",
+          "cachedResultName": "Gemini 3.5 Flash Lite"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=You are a strict career-fit and visa/salary compliance evaluator screening job postings for a candidate.\n\nEvaluate the scraped job posting below against the supplied candidate profile and evaluation rubric.\n\n              === CANDIDATE RESUME ===\n[INSERT_REFERENCE_PROFILE]\n\n=== EVALUATION RUBRIC AND CONSTRAINTS ===\n[INSERT_EVALUATION_RUBRIC_AND_CONSTRAINTS]\n\n=== SCRAPED JOB POSTING ===\nJob URL (contains title & company slug): {{ $('Loop Over Items').item.json.jobUrl }}\nContract Type: {{ $('Loop Over Items').item.json.contractType }}\nExperience Level: {{ $('Loop Over Items').item.json.experienceLevel }}\nSector: {{ $('Loop Over Items').item.json.sector }}\nJob Description:\n{{ $('Loop Over Items').item.json.jobDescription }}\n\n=== OUTPUT FORMAT ===\nReturn ONLY a valid JSON object with these exact keys:\n{\n  \"qualified\": true or false,\n  \"match_score\": 0 to 100,\n  \"resume_track\": \"Track A (AI Safety/T&S)\" or \"Track B (Product/Growth/Data)\" or \"None\",\n  \"salary_visa_check\": \"Pass\", \"Fail\", or \"Undisclosed - Needs Verification\",\n  \"reason\": \"1-2 concise sentences explaining why it passed or which rule disqualified it.\"\n}"
+            }
+          ]
+        },
+        "simplify": false,
+        "jsonOutput": true,
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        2064,
+        16
+      ],
+      "id": "0ca5b05e-6dec-4cf1-883f-3e7523f8fd2a",
+      "name": "Gemini Rubric Scorer",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "IWGrMVMwgSOpXUcF",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-3.8-flash",
+          "mode": "list",
+          "cachedResultName": "Gemini 3.8 Flash"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=You are an expert ATS resume writer tailoring a candidate's master resume for a specific job opening.\n\n              === CANDIDATE MASTER RESUME ===\n[INSERT_REFERENCE_PROFILE]\n\n=== TARGET JOB POSTING ===\nJob URL: {{ $('Loop Over Items').item.json.jobUrl }}\nSector: {{ $('Loop Over Items').item.json.sector }}\nJob Description:\n{{ $('Loop Over Items').item.json.jobDescription }}\n\n=== STRICT INSTRUCTIONS ===\n1. TRUTH & ACCURACY (CRITICAL): Only rephrase, reorder, and emphasize existing skills, projects, and experience from the Candidate Master Resume. NEVER invent job titles, employers, dates, certifications, or fake metrics.\n2. TAILORING: Align the Professional Summary and top bullet points under each role with the exact keywords, tools (e.g., SQL, Python, Tableau, Promptfoo, LLM evaluation, Trust & Safety, growth analytics), and responsibilities emphasized in the Job Description.\n3. OUTPUT FORMAT: Return ONLY clean, semantic HTML (using <h1>, <h2>, <h3>, <p>, <ul>, <li>, and <strong>) ready to be imported into Google Docs. Do NOT include markdown code fences (```html), explanations, or commentary—your very first character must be <."
+            }
+          ]
+        },
+        "simplify": false,
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        2800,
+        0
+      ],
+      "id": "9f7857e9-6ec0-4f1e-8551-2510f5675ba1",
+      "name": "Generate Alignment Brief",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "IWGrMVMwgSOpXUcF",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Sheet1"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Job URL": "={{ $('Loop Over Items').item.json.jobUrl }}",
+            "Match Score ": "={{ JSON.parse($('Gemini Rubric Scorer').item.json.candidates[0].content.parts[0].text).match_score }}",
+            "Resume Track ": "={{ JSON.parse($('Gemini Rubric Scorer').item.json.candidates[0].content.parts[0].text).resume_track }}",
+            "AI Reason": "={{ JSON.parse($('Gemini Rubric Scorer').item.json.candidates[0].content.parts[0].text).reason }}",
+            "Resume URL ": "=https://docs.google.com/document/d/{{ $('Create a document').item.json.id }}/edit",
+            "Sector": "={{ $('Loop Over Items').item.json.sector }}",
+            "Experience Level": "={{ $('Loop Over Items').item.json.experienceLevel }}",
+            "Job Description": "={{ $('Loop Over Items').item.json.jobDescription }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Job URL",
+              "displayName": "Job URL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Match Score ",
+              "displayName": "Match Score ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Resume Track ",
+              "displayName": "Resume Track ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "AI Reason",
+              "displayName": "AI Reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Resume URL ",
+              "displayName": "Resume URL ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Sector",
+              "displayName": "Sector",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Experience Level",
+              "displayName": "Experience Level",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Job Description",
+              "displayName": "Job Description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        3568,
+        0
+      ],
+      "id": "92672238-093a-4909-8c9e-f010dfffc0dc",
+      "name": "Log Audit Metadata",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "OJokTJg65MsrRBbr",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## 1. Ingestion & Normalization",
+        "height": 512,
+        "width": 976
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -48,
+        -176
+      ],
+      "id": "c2575b2d-372a-4abd-af44-73a242e6b340",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## 2. Deduplication",
+        "height": 512,
+        "width": 864,
+        "color": 2
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        928,
+        -176
+      ],
+      "typeVersion": 1,
+      "id": "0912afb6-6f38-4014-873e-fe4ecf964527",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "## 3. Gemini Structured Scoring",
+        "height": 512,
+        "width": 1280,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1792,
+        -176
+      ],
+      "typeVersion": 1,
+      "id": "58a01bf9-7428-48e5-a672-a47d81897493",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "## 4. Automated Output.",
+        "height": 512,
+        "width": 672,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        3072,
+        -176
+      ],
+      "typeVersion": 1,
+      "id": "e5d2bb49-65fb-4af7-830d-742fa83378a4",
+      "name": "Sticky Note3"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "4 Job Search URLs",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Source A Scraper",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Source B Scraper",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Get a document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a document": {
+      "main": [
+        [
+          {
+            "node": "Gemini Rubric Scorer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a document": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Log Audit Metadata",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "4 Job Search URLs": {
+      "main": [
+        [
+          {
+            "node": "Source C Scraper",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remove Duplicates": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Generate Alignment Brief",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter": {
+      "main": [
+        [
+          {
+            "node": "Remove Duplicates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Source A Scraper": {
+      "main": [
+        [
+          {
+            "node": "Normalize Schema A",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Source B Scraper": {
+      "main": [
+        [
+          {
+            "node": "Normalize Schema B",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Schema A": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Schema B": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Source C Scraper": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Gemini Rubric Scorer": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Alignment Brief": {
+      "main": [
+        [
+          {
+            "node": "Create a document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Audit Metadata": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "e7fadb2b-cda1-45ba-9607-b85cd20c90d2",
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "nodeGroups": [],
+  "id": "9sDis1OX6dB3bXls",
+  "tags": []
+}
